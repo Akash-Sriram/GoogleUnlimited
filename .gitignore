@@ -28,3 +28,4 @@ $RECYCLE.BIN/
 
 # IDE Settings
 .vscode/
+__pycache__/
