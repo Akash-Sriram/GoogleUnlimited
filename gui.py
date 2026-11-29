@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-GoogleUnlimited Engine Controller - Native Linux Desktop GUI
+GoogleUnlimited Engine Controller - Native Linux Desktop GUI (Light Theme)
 Provides direct, uncompromised control and real-time visibility over:
 - gotohp-cli upload engine (threads, flags, progress parsing)
 - inotifywait background watchdog and systemd service
@@ -111,11 +111,11 @@ class EngineControllerApp(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("GoogleUnlimited Engine Controller")
-        self.resize(1100, 720)
-        self.setMinimumSize(950, 620)
+        self.resize(1180, 750)
+        self.setMinimumSize(980, 640)
 
         self.upload_worker = None
-        self.apply_dark_theme()
+        self.apply_light_theme()
 
         self.init_ui()
         self.load_accounts()
@@ -128,71 +128,204 @@ class EngineControllerApp(QMainWindow):
         self.status_timer.timeout.connect(self.check_watchdog_status)
         self.status_timer.start(3000)
 
-    def apply_dark_theme(self):
+    def apply_light_theme(self):
+        """Clean, high-contrast, modern Light Theme with sharp, perfectly readable typography."""
         palette = QPalette()
-        dark_bg = QColor(30, 32, 38)
-        dark_surface = QColor(40, 44, 52)
-        accent = QColor(38, 166, 154)
-        text_color = QColor(220, 223, 228)
+        bg_color = QColor("#f1f5f9")         # Slate 100
+        surface = QColor("#ffffff")          # Pure White
+        text_primary = QColor("#0f172a")     # Slate 900
+        text_secondary = QColor("#334155")   # Slate 700
+        accent = QColor("#2563eb")           # Royal Blue 600
 
-        palette.setColor(QPalette.Window, dark_bg)
-        palette.setColor(QPalette.WindowText, text_color)
-        palette.setColor(QPalette.Base, dark_surface)
-        palette.setColor(QPalette.AlternateBase, dark_bg)
-        palette.setColor(QPalette.ToolTipBase, dark_surface)
-        palette.setColor(QPalette.ToolTipText, text_color)
-        palette.setColor(QPalette.Text, text_color)
-        palette.setColor(QPalette.Button, dark_surface)
-        palette.setColor(QPalette.ButtonText, text_color)
+        palette.setColor(QPalette.Window, bg_color)
+        palette.setColor(QPalette.WindowText, text_primary)
+        palette.setColor(QPalette.Base, surface)
+        palette.setColor(QPalette.AlternateBase, QColor("#f8fafc"))
+        palette.setColor(QPalette.ToolTipBase, surface)
+        palette.setColor(QPalette.ToolTipText, text_primary)
+        palette.setColor(QPalette.Text, text_primary)
+        palette.setColor(QPalette.Button, surface)
+        palette.setColor(QPalette.ButtonText, text_primary)
         palette.setColor(QPalette.Highlight, accent)
-        palette.setColor(QPalette.HighlightedText, Qt.black)
+        palette.setColor(QPalette.HighlightedText, QColor("#ffffff"))
         self.setPalette(palette)
 
         self.setStyleSheet("""
-            QMainWindow { background-color: #1e2026; }
-            QTabWidget::pane { border: 1px solid #3a3f4b; background-color: #21252b; border-radius: 4px; }
-            QTabBar::tab { background: #282c34; color: #abb2bf; padding: 8px 18px; margin-right: 2px; border-top-left-radius: 4px; border-top-right-radius: 4px; font-weight: bold; }
-            QTabBar::tab:selected { background: #21252b; color: #26a69a; border-bottom: 2px solid #26a69a; }
-            QGroupBox { border: 1px solid #3a3f4b; border-radius: 6px; margin-top: 14px; padding-top: 10px; font-weight: bold; color: #abb2bf; }
-            QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 12px; padding: 0 4px; }
-            QLineEdit, QSpinBox, QComboBox { background-color: #282c34; border: 1px solid #3e4451; border-radius: 4px; padding: 5px; color: #dcdfe4; }
-            QLineEdit:focus, QSpinBox:focus, QComboBox:focus { border: 1px solid #26a69a; }
-            QPushButton { background-color: #3a3f4b; border: 1px solid #4b5263; border-radius: 4px; padding: 6px 14px; font-weight: bold; color: #dcdfe4; }
-            QPushButton:hover { background-color: #4b5263; }
-            QPushButton:pressed { background-color: #26a69a; color: #1e2026; }
-            QTableWidget { background-color: #21252b; gridline-color: #333842; color: #dcdfe4; border: 1px solid #3a3f4b; }
-            QHeaderView::section { background-color: #282c34; color: #98c379; padding: 4px; border: 1px solid #3a3f4b; font-weight: bold; }
-            QProgressBar { border: 1px solid #3a3f4b; border-radius: 4px; text-align: center; font-weight: bold; background-color: #282c34; color: #ffffff; }
-            QProgressBar::chunk { background-color: #26a69a; border-radius: 3px; }
-            QPlainTextEdit { background-color: #181a1f; color: #98c379; font-family: monospace; border: 1px solid #3a3f4b; }
+            QMainWindow {
+                background-color: #f1f5f9;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif;
+            }
+            QWidget {
+                color: #0f172a;
+                font-size: 13px;
+            }
+            QLabel {
+                color: #0f172a;
+                font-weight: 600;
+            }
+            QTabWidget::pane {
+                border: 1px solid #cbd5e1;
+                background-color: #ffffff;
+                border-radius: 6px;
+                top: -1px;
+            }
+            QTabBar::tab {
+                background: #e2e8f0;
+                color: #475569;
+                padding: 9px 22px;
+                margin-right: 3px;
+                border-top-left-radius: 6px;
+                border-top-right-radius: 6px;
+                font-weight: bold;
+                font-size: 13px;
+            }
+            QTabBar::tab:selected {
+                background: #ffffff;
+                color: #2563eb;
+                border: 1px solid #cbd5e1;
+                border-bottom: 2px solid #2563eb;
+            }
+            QTabBar::tab:hover:!selected {
+                background: #cbd5e1;
+                color: #0f172a;
+            }
+            QGroupBox {
+                border: 1.5px solid #cbd5e1;
+                border-radius: 8px;
+                margin-top: 16px;
+                padding: 14px 10px 10px 10px;
+                font-weight: bold;
+                font-size: 13px;
+                color: #0f172a;
+                background-color: #ffffff;
+            }
+            QGroupBox::title {
+                subcontrol-origin: margin;
+                subcontrol-position: top left;
+                left: 14px;
+                padding: 0 6px;
+                background-color: #ffffff;
+                color: #1e3a8a;
+            }
+            QLineEdit, QSpinBox, QComboBox {
+                background-color: #ffffff;
+                border: 1.5px solid #cbd5e1;
+                border-radius: 5px;
+                padding: 6px 10px;
+                color: #0f172a;
+                selection-background-color: #2563eb;
+                selection-color: #ffffff;
+            }
+            QLineEdit:focus, QSpinBox:focus, QComboBox:focus {
+                border: 1.5px solid #2563eb;
+                background-color: #ffffff;
+            }
+            QCheckBox {
+                color: #0f172a;
+                font-weight: 500;
+                font-size: 13px;
+                spacing: 8px;
+            }
+            QCheckBox::indicator {
+                width: 17px;
+                height: 17px;
+                border: 1.5px solid #94a3b8;
+                border-radius: 4px;
+                background-color: #ffffff;
+            }
+            QCheckBox::indicator:checked {
+                border: 1.5px solid #2563eb;
+                background-color: #2563eb;
+                image: none;
+            }
+            QPushButton {
+                background-color: #f8fafc;
+                border: 1.5px solid #cbd5e1;
+                border-radius: 6px;
+                padding: 7px 16px;
+                font-weight: 600;
+                color: #1e293b;
+            }
+            QPushButton:hover {
+                background-color: #e2e8f0;
+                border-color: #94a3b8;
+            }
+            QPushButton:pressed {
+                background-color: #cbd5e1;
+            }
+            QTableWidget {
+                background-color: #ffffff;
+                gridline-color: #e2e8f0;
+                color: #0f172a;
+                border: 1px solid #cbd5e1;
+                border-radius: 4px;
+                selection-background-color: #dbeafe;
+                selection-color: #1e3a8a;
+            }
+            QHeaderView::section {
+                background-color: #f1f5f9;
+                color: #1e293b;
+                padding: 6px;
+                border: 1px solid #e2e8f0;
+                font-weight: bold;
+                font-size: 12px;
+            }
+            QProgressBar {
+                border: 1px solid #cbd5e1;
+                border-radius: 5px;
+                text-align: center;
+                font-weight: bold;
+                background-color: #e2e8f0;
+                color: #0f172a;
+                height: 22px;
+            }
+            QProgressBar::chunk {
+                background-color: #2563eb;
+                border-radius: 4px;
+            }
+            QPlainTextEdit {
+                background-color: #0f172a;
+                color: #4ade80;
+                font-family: "DejaVu Sans Mono", "Fira Code", monospace;
+                font-size: 12px;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                padding: 6px;
+            }
+            QStatusBar {
+                background-color: #e2e8f0;
+                color: #334155;
+                font-weight: 500;
+                border-top: 1px solid #cbd5e1;
+            }
         """)
 
     def init_ui(self):
         main_widget = QWidget()
         self.setCentralWidget(main_widget)
         main_layout = QVBoxLayout(main_widget)
-        main_layout.setContentsMargins(12, 10, 12, 10)
-        main_layout.setSpacing(10)
+        main_layout.setContentsMargins(14, 12, 14, 12)
+        main_layout.setSpacing(12)
 
         # ----------------- Top Header Toolbar -----------------
         top_bar = QHBoxLayout()
-        top_bar.setSpacing(12)
+        top_bar.setSpacing(14)
 
-        lbl_acc = QLabel("Account:")
-        lbl_acc.setStyleSheet("font-weight: bold; color: #abb2bf;")
+        lbl_acc = QLabel("Active Account:")
+        lbl_acc.setStyleSheet("font-weight: bold; font-size: 13px; color: #1e293b;")
         self.cb_account = QComboBox()
-        self.cb_account.setMinimumWidth(280)
+        self.cb_account.setMinimumWidth(300)
         self.cb_account.currentIndexChanged.connect(self.on_account_changed)
 
         self.lbl_watchdog_status = QLabel("Watchdog: Checking...")
-        self.lbl_watchdog_status.setStyleSheet("color: #e5c07b; font-weight: bold;")
+        self.lbl_watchdog_status.setStyleSheet("color: #b45309; font-weight: bold; font-size: 13px; padding: 4px 8px; background-color: #fef3c7; border: 1px solid #fde68a; border-radius: 4px;")
 
         self.btn_start_watch = QPushButton("▶ Start Watcher")
-        self.btn_start_watch.setStyleSheet("background-color: #2d5a3f; color: #98c379; border: 1px solid #38704e;")
+        self.btn_start_watch.setStyleSheet("background-color: #16a34a; color: #ffffff; border: 1px solid #15803d; font-weight: bold;")
         self.btn_start_watch.clicked.connect(self.start_watchdog)
 
         self.btn_stop_watch = QPushButton("■ Stop Watcher")
-        self.btn_stop_watch.setStyleSheet("background-color: #5a2d2d; color: #e06c75; border: 1px solid #703838;")
+        self.btn_stop_watch.setStyleSheet("background-color: #dc2626; color: #ffffff; border: 1px solid #b91c1c; font-weight: bold;")
         self.btn_stop_watch.clicked.connect(self.stop_watchdog)
 
         self.btn_flush_queue = QPushButton("🔄 Flush Retries")
@@ -200,7 +333,7 @@ class EngineControllerApp(QMainWindow):
 
         top_bar.addWidget(lbl_acc)
         top_bar.addWidget(self.cb_account)
-        top_bar.addSpacing(15)
+        top_bar.addSpacing(10)
         top_bar.addWidget(self.lbl_watchdog_status)
         top_bar.addStretch()
         top_bar.addWidget(self.btn_start_watch)
@@ -233,39 +366,48 @@ class EngineControllerApp(QMainWindow):
 
     def setup_upload_tab(self):
         layout = QHBoxLayout(self.tab_upload)
-        layout.setContentsMargins(10, 10, 10, 10)
-        layout.setSpacing(12)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(14)
 
         left_col = QVBoxLayout()
         right_col = QVBoxLayout()
 
-        # Group 1: Target & Destination
-        grp_target = QGroupBox("Target & Destination")
+        # Group 1: Target & Destination (Escape ampersand with &&)
+        grp_target = QGroupBox("Target && Destination")
         vbox_target = QVBoxLayout(grp_target)
+        vbox_target.setSpacing(10)
 
         h_path = QHBoxLayout()
+        lbl_source = QLabel("Source Path:")
+        lbl_source.setMinimumWidth(110)
         self.txt_source_path = QLineEdit("/mnt/WindowsDrive/Users/akash/Downloads/100MSDCF")
         btn_browse = QPushButton("Browse...")
+        btn_browse.setStyleSheet("padding: 5px 14px;")
         btn_browse.clicked.connect(self.browse_source)
-        h_path.addWidget(QLabel("Source Path:"))
+        h_path.addWidget(lbl_source)
         h_path.addWidget(self.txt_source_path, 1)
         h_path.addWidget(btn_browse)
         vbox_target.addLayout(h_path)
 
         h_album = QHBoxLayout()
+        lbl_album = QLabel("Album Name:")
+        lbl_album.setMinimumWidth(110)
         self.txt_album = QLineEdit("Abhi Baby Shower")
         self.chk_auto_album = QCheckBox("AUTO (Use folder names)")
         self.chk_auto_album.toggled.connect(lambda chk: self.txt_album.setText("AUTO") if chk else None)
-        h_album.addWidget(QLabel("Album Name:"))
+        h_album.addWidget(lbl_album)
         h_album.addWidget(self.txt_album, 1)
         h_album.addWidget(self.chk_auto_album)
         vbox_target.addLayout(h_album)
 
         h_threads = QHBoxLayout()
+        lbl_threads = QLabel("Concurrency:")
+        lbl_threads.setMinimumWidth(110)
         self.spin_threads = QSpinBox()
         self.spin_threads.setRange(1, 16)
         self.spin_threads.setValue(4)
-        h_threads.addWidget(QLabel("Thread Concurrency:"))
+        self.spin_threads.setSuffix(" threads")
+        h_threads.addWidget(lbl_threads)
         h_threads.addWidget(self.spin_threads)
         h_threads.addStretch()
         vbox_target.addLayout(h_threads)
@@ -275,7 +417,7 @@ class EngineControllerApp(QMainWindow):
         # Group 2: Engine Flags
         grp_flags = QGroupBox("Engine Flags (Direct CLI Knobs)")
         vbox_flags = QVBoxLayout(grp_flags)
-        vbox_flags.setSpacing(8)
+        vbox_flags.setSpacing(10)
 
         self.chk_recursive = QCheckBox("-r, --recursive (Scan all subdirectories)")
         self.chk_recursive.setChecked(True)
@@ -298,13 +440,37 @@ class EngineControllerApp(QMainWindow):
 
         # Action Buttons
         h_actions = QHBoxLayout()
+        h_actions.setSpacing(10)
         self.btn_start_upload = QPushButton("▶ Start Upload Process")
-        self.btn_start_upload.setStyleSheet("background-color: #26a69a; color: #121417; font-size: 13px; font-weight: bold; padding: 10px;")
+        self.btn_start_upload.setStyleSheet("""
+            QPushButton {
+                background-color: #2563eb;
+                color: #ffffff;
+                font-size: 14px;
+                font-weight: bold;
+                padding: 11px;
+                border: 1px solid #1d4ed8;
+                border-radius: 6px;
+            }
+            QPushButton:hover { background-color: #1d4ed8; }
+        """)
         self.btn_start_upload.clicked.connect(self.start_upload)
 
         self.btn_cancel_upload = QPushButton("■ Cancel Process")
         self.btn_cancel_upload.setEnabled(False)
-        self.btn_cancel_upload.setStyleSheet("background-color: #5a2d2d; color: #e06c75; font-size: 13px; padding: 10px;")
+        self.btn_cancel_upload.setStyleSheet("""
+            QPushButton {
+                background-color: #dc2626;
+                color: #ffffff;
+                font-size: 14px;
+                font-weight: bold;
+                padding: 11px;
+                border: 1px solid #b91c1c;
+                border-radius: 6px;
+            }
+            QPushButton:hover { background-color: #b91c1c; }
+            QPushButton:disabled { background-color: #cbd5e1; color: #94a3b8; border-color: #cbd5e1; }
+        """)
         self.btn_cancel_upload.clicked.connect(self.cancel_upload)
 
         h_actions.addWidget(self.btn_start_upload)
@@ -313,8 +479,9 @@ class EngineControllerApp(QMainWindow):
         left_col.addStretch()
 
         # Group 3: Process State & Worker Thread Visualizer
-        grp_state = QGroupBox("Process State & Multi-Thread Execution")
+        grp_state = QGroupBox("Process State && Multi-Thread Execution")
         vbox_state = QVBoxLayout(grp_state)
+        vbox_state.setSpacing(10)
 
         # Progress bar
         self.prog_bar = QProgressBar()
@@ -323,7 +490,7 @@ class EngineControllerApp(QMainWindow):
         vbox_state.addWidget(self.prog_bar)
 
         self.lbl_stats_summary = QLabel("Items: 0/0 | Success: 0 | Skipped: 0 | Failed: 0 | Speed: --")
-        self.lbl_stats_summary.setStyleSheet("font-weight: bold; color: #98c379;")
+        self.lbl_stats_summary.setStyleSheet("font-weight: bold; font-size: 13px; color: #166534; padding: 4px 6px; background-color: #dcfce7; border-radius: 4px;")
         vbox_state.addWidget(self.lbl_stats_summary)
 
         # Thread state table
@@ -341,15 +508,16 @@ class EngineControllerApp(QMainWindow):
 
         right_col.addWidget(grp_state)
 
-        layout.addLayout(left_col, 45)
-        layout.addLayout(right_col, 55)
+        layout.addLayout(left_col, 46)
+        layout.addLayout(right_col, 54)
 
     def setup_watch_dirs_tab(self):
         layout = QVBoxLayout(self.tab_watch_dirs)
-        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(10)
 
         info = QLabel("Directories monitored by inotifywait. When files are saved or imported here, GoogleUnlimited syncs them automatically.")
-        info.setStyleSheet("color: #abb2bf; font-style: italic;")
+        info.setStyleSheet("color: #475569; font-style: italic; font-weight: normal;")
         layout.addWidget(info)
 
         self.table_dirs = QTableWidget(0, 2)
@@ -364,6 +532,7 @@ class EngineControllerApp(QMainWindow):
         btn_rem = QPushButton("- Remove Selected")
         btn_rem.clicked.connect(self.remove_watch_dir)
         btn_save = QPushButton("💾 Save watch_dirs.txt")
+        btn_save.setStyleSheet("background-color: #2563eb; color: #ffffff; font-weight: bold;")
         btn_save.clicked.connect(self.save_watch_dirs)
 
         h_dirs_btn.addWidget(btn_add)
@@ -374,7 +543,8 @@ class EngineControllerApp(QMainWindow):
 
     def setup_ledger_tab(self):
         layout = QVBoxLayout(self.tab_ledger)
-        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(10)
 
         h_ctrl = QHBoxLayout()
         self.txt_db_filter = QLineEdit()
@@ -395,7 +565,8 @@ class EngineControllerApp(QMainWindow):
 
     def setup_logs_tab(self):
         layout = QVBoxLayout(self.tab_logs)
-        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(10)
 
         self.txt_raw_log = QPlainTextEdit()
         self.txt_raw_log.setReadOnly(True)
@@ -476,12 +647,12 @@ class EngineControllerApp(QMainWindow):
 
         if is_active:
             self.lbl_watchdog_status.setText(f"● Inotify: ACTIVE {pid_info}")
-            self.lbl_watchdog_status.setStyleSheet("color: #98c379; font-weight: bold;")
+            self.lbl_watchdog_status.setStyleSheet("color: #15803d; font-weight: bold; font-size: 13px; padding: 4px 8px; background-color: #dcfce7; border: 1px solid #bbf7d0; border-radius: 4px;")
             self.btn_start_watch.setEnabled(False)
             self.btn_stop_watch.setEnabled(True)
         else:
             self.lbl_watchdog_status.setText("○ Inotify: STOPPED")
-            self.lbl_watchdog_status.setStyleSheet("color: #e06c75; font-weight: bold;")
+            self.lbl_watchdog_status.setStyleSheet("color: #b91c1c; font-weight: bold; font-size: 13px; padding: 4px 8px; background-color: #fee2e2; border: 1px solid #fecaca; border-radius: 4px;")
             self.btn_start_watch.setEnabled(True)
             self.btn_stop_watch.setEnabled(False)
 
@@ -527,7 +698,7 @@ class EngineControllerApp(QMainWindow):
             self.table_dirs.setItem(r, 0, QTableWidgetItem(d))
             exists = Path(d).exists()
             status_item = QTableWidgetItem("✓ Accessible" if exists else "✗ Missing")
-            status_item.setForeground(QColor("#98c379" if exists else "#e06c75"))
+            status_item.setForeground(QColor("#15803d" if exists else "#b91c1c"))
             self.table_dirs.setItem(r, 1, status_item)
 
     def add_watch_dir(self):
@@ -669,6 +840,10 @@ class EngineControllerApp(QMainWindow):
 
 
 def main():
+    # Enable high-DPI scaling
+    QApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
+    QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
+
     app = QApplication(sys.argv)
     app.setApplicationName("GoogleUnlimited Engine Controller")
     window = EngineControllerApp()
