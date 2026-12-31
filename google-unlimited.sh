@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-# GoogleUnlimited - Native Linux & macOS Unified Manager
+# GoogleUnlimited - Native Linux Manager
 # Auto-Sync & Real-Time Watcher with Pixel Unlimited Backup
 # =====================================================================
 set -u
@@ -188,14 +188,8 @@ get_trusted_checksum() {
     local bname="$1"
     # Official trusted SHA-256 checksums from gotohp v0.11.0 release
     case "$bname" in
-        gotohp-cli-macos-universal)
-            echo "d697e23c648881cf5e7db7b93f815f6d3dcbd9d7718a40d0edffee90456b0557" ;;
         gotohp-cli_amd64)
             echo "945021d5dbc36a96f53121eb4f907ace39d9457cea1b43107ed1986441b29030" ;;
-        gotohp-cli-x64.exe)
-            echo "c272a285a03aeea02a909f0b74d36f84c4a29c235c8dee47f7de75c83f15d2b1" ;;
-        gotohp-x64.exe)
-            echo "5c3f757b9e6b2ffd83934b59274136cf4e67c000265e2eaaa4f34dca6a821088" ;;
         *)
             echo "" ;;
     esac
@@ -252,16 +246,12 @@ do_verify() {
 # ---------------------------------------------------------------------
 get_gotohp_bin() {
     local cands=("$SCRIPT_DIR/bin/gotohp-cli" "$SCRIPT_DIR/gotohp-cli")
-    if [ "$OS" = "Darwin" ]; then
-        cands+=("$SCRIPT_DIR/gotohp-cli-macos-universal" "$SCRIPT_DIR/gotohp-cli-macos")
+    local arch
+    arch="$(uname -m)"
+    if [ "$arch" = "aarch64" ] || [ "$arch" = "arm64" ]; then
+        cands+=("$SCRIPT_DIR/bin/gotohp-cli_arm64" "$SCRIPT_DIR/gotohp-cli_arm64")
     else
-        local arch
-        arch="$(uname -m)"
-        if [ "$arch" = "aarch64" ] || [ "$arch" = "arm64" ]; then
-            cands+=("$SCRIPT_DIR/bin/gotohp-cli_arm64" "$SCRIPT_DIR/gotohp-cli_arm64")
-        else
-            cands+=("$SCRIPT_DIR/bin/gotohp-cli_amd64" "$SCRIPT_DIR/gotohp-cli_amd64")
-        fi
+        cands+=("$SCRIPT_DIR/bin/gotohp-cli_amd64" "$SCRIPT_DIR/gotohp-cli_amd64")
     fi
 
     for cand in "${cands[@]}"; do
@@ -273,8 +263,8 @@ get_gotohp_bin() {
     done
 
     # Fallback to compatible gotohp-cli binary in SCRIPT_DIR or SCRIPT_DIR/bin (skipping mismatched arch)
-    local arch_now=""
-    [ "$OS" != "Darwin" ] && arch_now="$(uname -m)"
+    local arch_now
+    arch_now="$(uname -m)"
     for cand in "$SCRIPT_DIR/bin"/gotohp-cli* "$SCRIPT_DIR"/gotohp-cli*; do
         if [ -s "$cand" ] && [ "$cand" != "$SCRIPT_DIR/gotohp.config" ]; then
             case "$cand" in
@@ -563,71 +553,22 @@ do_setup() {
     echo -e "${GRAY}  Platform : $OS ($(uname -m))${NC}"
     echo -e "${CYAN}==========================================================${NC}"
 
-    if [ "$OS" = "Darwin" ]; then
-        local missing=()
-        command -v fswatch >/dev/null 2>&1 || missing+=("fswatch")
-        command -v sqlite3 >/dev/null 2>&1 || missing+=("sqlite3")
-        command -v curl >/dev/null 2>&1 || missing+=("curl")
+    local missing=()
+    command -v inotifywait >/dev/null 2>&1 || missing+=("inotify-tools")
+    command -v sqlite3 >/dev/null 2>&1 || missing+=("sqlite3")
+    command -v curl >/dev/null 2>&1 || missing+=("curl")
 
-        if [ ${#missing[@]} -gt 0 ]; then
-            echo -e "${YELLOW}[Setup] Missing required macOS tools: ${missing[*]}${NC}"
-            if command -v brew >/dev/null 2>&1; then
-                echo -e "${YELLOW}[Setup] Installing via Homebrew: brew install ${missing[*]}...${NC}"
-                brew install "${missing[@]}"
-            else
-                echo -e "${RED}[ERROR] Homebrew (brew) is not installed.${NC}"
-                echo "Please install Homebrew by running:"
-                # shellcheck disable=SC2016
-                echo '  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
-                echo "Then run: brew install ${missing[*]}"
-                exit 1
-            fi
+    if [ ${#missing[@]} -gt 0 ]; then
+        echo -e "${YELLOW}[Setup] Installing required packages: ${missing[*]}...${NC}"
+        if command -v apt-get >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y "${missing[@]}"
+        elif command -v dnf >/dev/null 2>&1; then
+            sudo dnf install -y "${missing[@]}"
+        elif command -v pacman >/dev/null 2>&1; then
+            sudo pacman -Sy --noconfirm "${missing[@]}"
+        elif command -v zypper >/dev/null 2>&1; then
+            sudo zypper install -y "${missing[@]}"
         else
-            echo -e "${GREEN}[OK] Required packages (fswatch, sqlite3, curl) are already installed.${NC}"
-        fi
-
-        local target_bin="$SCRIPT_DIR/gotohp-cli-macos-universal"
-        if [ ! -s "$target_bin" ]; then
-            echo -e "${YELLOW}[Setup] Downloading gotohp-cli Universal for macOS...${NC}"
-            local tmp_bin="$target_bin.dl"
-            rm -f "$tmp_bin"
-            if curl -fSL "https://github.com/xob0t/gotohp/releases/download/v0.11.0/gotohp-cli-macos-universal" -o "$tmp_bin"; then
-                if verify_binary "$tmp_bin"; then
-                    mv "$tmp_bin" "$target_bin"
-                else
-                    echo -e "${RED}[SECURITY ERROR] Downloaded macOS binary failed integrity verification! Removing.${NC}" >&2
-                    rm -f "$tmp_bin"
-                fi
-            else
-                echo -e "${RED}[ERROR] Failed to download gotohp-cli Universal for macOS.${NC}" >&2
-                rm -f "$tmp_bin"
-            fi
-        else
-            verify_binary "$target_bin" || true
-        fi
-
-        if [ -s "$target_bin" ]; then
-            xattr -d com.apple.quarantine "$target_bin" 2>/dev/null || true
-            chmod 700 "$target_bin" 2>/dev/null || true
-        fi
-
-    else
-        local missing=()
-        command -v inotifywait >/dev/null 2>&1 || missing+=("inotify-tools")
-        command -v sqlite3 >/dev/null 2>&1 || missing+=("sqlite3")
-        command -v curl >/dev/null 2>&1 || missing+=("curl")
-
-        if [ ${#missing[@]} -gt 0 ]; then
-            echo -e "${YELLOW}[Setup] Installing required packages: ${missing[*]}...${NC}"
-            if command -v apt-get >/dev/null 2>&1; then
-                sudo apt-get update && sudo apt-get install -y "${missing[@]}"
-            elif command -v dnf >/dev/null 2>&1; then
-                sudo dnf install -y "${missing[@]}"
-            elif command -v pacman >/dev/null 2>&1; then
-                sudo pacman -Sy --noconfirm "${missing[@]}"
-            elif command -v zypper >/dev/null 2>&1; then
-                sudo zypper install -y "${missing[@]}"
-            else
                 echo -e "${RED}[WARN] Could not identify package manager. Please install manually: ${missing[*]}${NC}"
             fi
         else
@@ -706,11 +647,10 @@ do_setup() {
                 chmod 700 "$target_bin" 2>/dev/null || true
             fi
         fi
-    fi
 
     # Set execution permissions on scripts and binaries
     chmod 755 "$SCRIPT_DIR"/*.sh 2>/dev/null || true
-    chmod 700 "$SCRIPT_DIR"/gotohp-cli* 2>/dev/null || true
+    chmod 700 "$SCRIPT_DIR/bin"/gotohp-cli* "$SCRIPT_DIR"/gotohp-cli* 2>/dev/null || true
 
     # Security: Restrict permissions on sensitive configuration files (SEC-03)
     if [ -f "$SCRIPT_DIR/gotohp.config" ]; then
@@ -883,34 +823,21 @@ do_stop() {
         done
     fi
 
-    if [ "$OS" = "Darwin" ]; then
-        launchctl stop com.googleunlimited.watcher 2>/dev/null || true
-        local fpids
-        fpids=$(pgrep -f "fswatch.*$SCRIPT_DIR" || true)
-        if [ -n "$fpids" ]; then
-            for fpid in $fpids; do
-                kill "$fpid" 2>/dev/null || true
-                echo -e "${GREEN}[OK] Stopped fswatch listener PID $fpid${NC}"
-                stopped=1
-            done
-        fi
-    else
-        local ipids
-        ipids=$(pgrep -f "inotifywait -m -r -e close_write,moved_to,create" || true)
-        if [ -n "$ipids" ]; then
-            for ipid in $ipids; do
-                kill "$ipid" 2>/dev/null || true
-                echo -e "${GREEN}[OK] Stopped inotifywait listener PID $ipid${NC}"
-                stopped=1
-            done
-        fi
+    local ipids
+    ipids=$(pgrep -f "inotifywait -m -r -e close_write,moved_to,create" || true)
+    if [ -n "$ipids" ]; then
+        for ipid in $ipids; do
+            kill "$ipid" 2>/dev/null || true
+            echo -e "${GREEN}[OK] Stopped inotifywait listener PID $ipid${NC}"
+            stopped=1
+        done
+    fi
 
-        if command -v systemctl >/dev/null 2>&1; then
-            if systemctl --user is-active --quiet "$SERVICE_NAME" 2>/dev/null; then
-                systemctl --user stop "$SERVICE_NAME" 2>/dev/null || true
-                echo -e "${GREEN}[OK] Stopped systemd user service '$SERVICE_NAME'${NC}"
-                stopped=1
-            fi
+    if command -v systemctl >/dev/null 2>&1; then
+        if systemctl --user is-active --quiet "$SERVICE_NAME" 2>/dev/null; then
+            systemctl --user stop "$SERVICE_NAME" 2>/dev/null || true
+            echo -e "${GREEN}[OK] Stopped systemd user service '$SERVICE_NAME'${NC}"
+            stopped=1
         fi
     fi
 
@@ -933,63 +860,6 @@ do_enable_startup() {
         echo "Please sign in before enabling startup service:" >&2
         echo "  ./google-unlimited.sh creds add" >&2
         return 1
-    fi
-
-    if [ "$OS" = "Darwin" ]; then
-        echo -e "${CYAN}Enabling Google Photos Auto-Sync on startup (macOS launchd)...${NC}"
-        local plist_dir="$HOME/Library/LaunchAgents"
-        local plist_file="$plist_dir/com.googleunlimited.watcher.plist"
-        mkdir -p "$plist_dir"
-
-        cat << EOF > "$plist_file"
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>com.googleunlimited.watcher</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>/bin/bash</string>
-        <string>$SCRIPT_DIR/google-unlimited.sh</string>
-        <string>watch</string>
-    </array>
-    <key>WorkingDirectory</key>
-    <string>$SCRIPT_DIR</string>
-    <key>RunAtLoad</key>
-    <true/>
-    <key>KeepAlive</key>
-    <dict>
-        <key>SuccessfulExit</key>
-        <false/>
-        <key>Crashed</key>
-        <true/>
-    </dict>
-    <key>ThrottleInterval</key>
-    <integer>30</integer>
-    <key>StandardOutPath</key>
-    <string>/dev/null</string>
-    <key>StandardErrorPath</key>
-    <string>/dev/null</string>
-</dict>
-</plist>
-EOF
-        chmod 644 "$plist_file"
-        if command -v launchctl >/dev/null 2>&1; then
-            launchctl unload "$plist_file" 2>/dev/null || true
-            launchctl load -w "$plist_file"
-        fi
-
-        echo ""
-        echo -e "${GREEN}==========================================================${NC}"
-        echo -e "${GREEN}  *  Auto-Sync has been enabled for macOS startup!${NC}"
-        echo -e "${GREEN}==========================================================${NC}"
-        echo "LaunchAgent:     $plist_file"
-        echo "Check status:    launchctl list | grep com.googleunlimited"
-        echo "View logs:       ./google-unlimited.sh logs"
-        echo "Disable anytime: ./google-unlimited.sh disable"
-        echo ""
-        return 0
     fi
 
     echo -e "${CYAN}Enabling Google Photos Auto-Sync on startup (Linux systemd)...${NC}"
@@ -1044,25 +914,10 @@ EOF
 }
 
 # ---------------------------------------------------------------------
-# ACTION: DISABLE STARTUP (launchd on macOS / systemd on Linux)
+# ACTION: DISABLE STARTUP (systemd on Linux)
 # ---------------------------------------------------------------------
 do_disable_startup() {
     echo -e "${CYAN}Disabling Google Photos Auto-Sync startup service...${NC}"
-
-    if [ "$OS" = "Darwin" ]; then
-        local plist_file="$HOME/Library/LaunchAgents/com.googleunlimited.watcher.plist"
-        if [ -f "$plist_file" ]; then
-            launchctl unload -w "$plist_file" 2>/dev/null || true
-            rm -f "$plist_file"
-            echo -e "${GREEN}[OK] Removed LaunchAgent: $plist_file${NC}"
-        fi
-        echo ""
-        echo -e "${GREEN}==========================================================${NC}"
-        echo -e "${GREEN}  *  Google Photos Auto-Sync startup has been disabled.${NC}"
-        echo -e "${GREEN}==========================================================${NC}"
-        echo ""
-        return 0
-    fi
 
     if command -v systemctl >/dev/null 2>&1; then
         systemctl --user stop "$SERVICE_NAME" 2>/dev/null || true
@@ -1453,19 +1308,10 @@ do_watch() {
     fi
 
     # Check watcher dependency
-    if [ "$OS" = "Darwin" ]; then
-        if ! command -v fswatch >/dev/null 2>&1; then
-            echo -e "${RED}[ERROR] 'fswatch' is required on macOS for real-time file monitoring.${NC}" >&2
-            echo -e "Please install it via Homebrew: ${YELLOW}brew install fswatch${NC}" >&2
-            echo "Or run: ./google-unlimited.sh setup" >&2
-            exit 1
-        fi
-    else
-        if ! command -v inotifywait >/dev/null 2>&1; then
-            echo -e "${RED}[ERROR] 'inotifywait' is required on Linux for real-time file monitoring.${NC}" >&2
-            echo -e "Please install inotify-tools or run: ./google-unlimited.sh setup" >&2
-            exit 1
-        fi
+    if ! command -v inotifywait >/dev/null 2>&1; then
+        echo -e "${RED}[ERROR] 'inotifywait' is required on Linux for real-time file monitoring.${NC}" >&2
+        echo -e "Please install inotify-tools or run: ./google-unlimited.sh setup" >&2
+        exit 1
     fi
 
     # Discover watched folders & optional --album flag
@@ -1573,25 +1419,14 @@ do_watch() {
     # Phase 2: Real-time Watcher
     echo "$$" > "$PID_FILE"
     local watcher_pid=""
-    if [ "$OS" = "Darwin" ]; then
-        echo ""
-        echo -e "${YELLOW}[Phase 2] Real-time watcher active (fswatch).${NC}"
-        echo "  Waiting for new media... Press Ctrl+C to stop."
+    echo ""
+    echo -e "${YELLOW}[Phase 2] Real-time watcher active (inotifywait).${NC}"
+    echo "  Waiting for new media... Press Ctrl+C to stop."
 
-        fswatch -r -e "/\\." "${watch_dirs[@]+"${watch_dirs[@]}"}" 2>/dev/null | while IFS= read -r new_path; do
-            invoke_upload "$new_path"
-        done &
-        watcher_pid=$!
-    else
-        echo ""
-        echo -e "${YELLOW}[Phase 2] Real-time watcher active (inotifywait).${NC}"
-        echo "  Waiting for new media... Press Ctrl+C to stop."
-
-        inotifywait -m -r -e close_write,moved_to,create --format '%w%f' "${watch_dirs[@]+"${watch_dirs[@]}"}" 2>/dev/null | while IFS= read -r new_path; do
-            invoke_upload "$new_path"
-        done &
-        watcher_pid=$!
-    fi
+    inotifywait -m -r -e close_write,moved_to,create --format '%w%f' "${watch_dirs[@]+"${watch_dirs[@]}"}" 2>/dev/null | while IFS= read -r new_path; do
+        invoke_upload "$new_path"
+    done &
+    watcher_pid=$!
 
     cleanup() {
         trap - SIGINT SIGTERM EXIT
@@ -1609,11 +1444,7 @@ do_watch() {
         if [ -n "${CURRENT_UPLOAD_TMP:-}" ] && [ -f "$CURRENT_UPLOAD_TMP" ]; then
             rm -f "$CURRENT_UPLOAD_TMP" 2>/dev/null || true
         fi
-        if [ "$OS" = "Darwin" ]; then
-            pkill -f "fswatch.*$SCRIPT_DIR" 2>/dev/null || true
-        else
-            pkill -f "inotifywait.*${watch_dirs[0]}" 2>/dev/null || true
-        fi
+        pkill -f "inotifywait.*${watch_dirs[0]}" 2>/dev/null || true
         exit 0
     }
     trap cleanup SIGINT SIGTERM EXIT
@@ -1800,17 +1631,13 @@ do_update() {
 show_menu() {
     clear 2>/dev/null || true
     echo -e "${CYAN}==========================================================${NC}"
-    echo -e "${GREEN}  *  GoogleUnlimited - Unix Manager ($OS)${NC}"
+    echo -e "${GREEN}  *  GoogleUnlimited - Linux Manager ($OS)${NC}"
     echo -e "${CYAN}==========================================================${NC}"
     echo "  [1] Start Live Watcher (Foreground)"
     echo "  [2] Check Backup Status"
     echo "  [3] View Activity Logs"
     echo "  [4] Run Setup & Dependency Installer"
-    if [ "$OS" = "Darwin" ]; then
-        echo "  [5] Enable Auto-Start on Boot (macOS launchd)"
-    else
-        echo "  [5] Enable Auto-Start on Boot (Linux systemd)"
-    fi
+    echo "  [5] Enable Auto-Start on Boot (Linux systemd)"
     echo "  [6] Disable Auto-Start on Boot"
     echo "  [7] Stop Background Watcher"
     echo "  [8] Verify Binary Integrity"
@@ -1842,8 +1669,8 @@ show_help() {
     echo "  watch             Start live real-time sync watcher (default)"
     echo "  status            Check upload count and pending retries"
     echo "  logs              View last 30 sync activity log entries"
-    echo "  setup             Install dependencies (fswatch/inotify-tools, sqlite3)"
-    echo "  enable            Enable auto-start on boot (launchd on macOS / systemd on Linux)"
+    echo "  setup             Install dependencies (inotify-tools, sqlite3, curl)"
+    echo "  enable            Enable auto-start on boot (systemd on Linux)"
     echo "  disable           Disable auto-start service"
     echo "  stop              Stop running background watcher instances"
     echo "  verify            Verify gotohp-cli binary integrity using trusted SHA-256"
