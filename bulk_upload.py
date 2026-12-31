@@ -27,7 +27,7 @@ from datetime import datetime
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-GOTOHP_BIN = SCRIPT_DIR / "gotohp-cli_amd64"
+GOTOHP_BIN = SCRIPT_DIR / "bin" / "gotohp-cli_amd64"
 CONFIG_FILE = SCRIPT_DIR / "gotohp.config"
 DEFAULT_PATHS = [
     "/home/akashsriram/PhoneBackup/Photos",

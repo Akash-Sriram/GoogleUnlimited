@@ -251,16 +251,16 @@ do_verify() {
 # BINARY & CONFIG DISCOVERY
 # ---------------------------------------------------------------------
 get_gotohp_bin() {
-    local cands=("$SCRIPT_DIR/gotohp-cli")
+    local cands=("$SCRIPT_DIR/bin/gotohp-cli" "$SCRIPT_DIR/gotohp-cli")
     if [ "$OS" = "Darwin" ]; then
         cands+=("$SCRIPT_DIR/gotohp-cli-macos-universal" "$SCRIPT_DIR/gotohp-cli-macos")
     else
         local arch
         arch="$(uname -m)"
         if [ "$arch" = "aarch64" ] || [ "$arch" = "arm64" ]; then
-            cands+=("$SCRIPT_DIR/gotohp-cli_arm64")
+            cands+=("$SCRIPT_DIR/bin/gotohp-cli_arm64" "$SCRIPT_DIR/gotohp-cli_arm64")
         else
-            cands+=("$SCRIPT_DIR/gotohp-cli_amd64")
+            cands+=("$SCRIPT_DIR/bin/gotohp-cli_amd64" "$SCRIPT_DIR/gotohp-cli_amd64")
         fi
     fi
 
@@ -272,10 +272,10 @@ get_gotohp_bin() {
         fi
     done
 
-    # Fallback to compatible gotohp-cli binary in SCRIPT_DIR (skipping mismatched arch)
+    # Fallback to compatible gotohp-cli binary in SCRIPT_DIR or SCRIPT_DIR/bin (skipping mismatched arch)
     local arch_now=""
     [ "$OS" != "Darwin" ] && arch_now="$(uname -m)"
-    for cand in "$SCRIPT_DIR"/gotohp-cli*; do
+    for cand in "$SCRIPT_DIR/bin"/gotohp-cli* "$SCRIPT_DIR"/gotohp-cli*; do
         if [ -s "$cand" ] && [ "$cand" != "$SCRIPT_DIR/gotohp.config" ]; then
             case "$cand" in
                 *.dl|*.new|*.exe) continue ;;
